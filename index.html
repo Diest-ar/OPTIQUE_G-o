@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Sci_Lab_VIR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
      <style>
         /* --- Styles Généraux de l'application --- */
         body {
@@ -24,6 +25,37 @@
             font-weight:bold;
             z-index:9999;
             }
+         /* Adaptation aux téléphones */
+        @media screen and (max-width: 768px) {
+        
+            body {
+                font-size: 16px;
+            }
+        
+            h1 {
+                font-size: 28px;
+            }
+        
+            h2 {
+                font-size: 23px;
+            }
+        
+            p {
+                font-size: 16px;
+                line-height: 1.6;
+            }
+        
+            button {
+                font-size: 16px;
+                padding: 12px 20px;
+            }
+        
+            img {
+                max-width: 100%;
+                height: auto;
+            }
+        
+        }
         h1 { 
             font-family: sans-serif; 
             text-align: center; margin-top: 20px; font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
