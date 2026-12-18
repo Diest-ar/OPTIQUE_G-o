@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Sci_Lab_VIR</title>
+     <style>
+        /* --- Styles Généraux de l'application --- */
+        body {
+            font-family: 'Amasis Pro', serif; 
+            margin: 0; 
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('chantier1.jpg') center/cover fixed;overflow-x: hidden;
+            padding: 20px;
+            color: white;
+        }
+        h1 { 
+            font-family: sans-serif; 
+            text-align: center; margin-top: 20px; font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        h2 { font-family: 'Cambria', serif; text-align: center; color: #2c3e50; margin-top: 0; }
+        h3 { text-align: left; font-weight: bold; margin-top: 30px; margin-bottom: 15px; }
+
+        /* --- Gestion des Étapes (Affichage dynamique) --- */
+        .section-etape {
+            display: none; /* Masqué par défaut, géré par JS */
+        }
+        .section-etape.active {
+            display: block; /* Uniquement l'étape active est visible */
+        }
+
+        /* --- Étape 1 : Bienvenue --- */
+        .bienvenue-container {
+            display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 40px auto; padding: 20px; gap: 40px;
+        }
+        .zone-texte-defilant {
+            width: 45%; text-align: left; font-size: 1.5em; line-height: 1.2; padding: 8px;font-family:'Script MT Bold', cursive;
+            color: #097bec ; opacity: 0; transform: translateY(250px); animation: defilerMontée 5s ease-out forwards;
+        } 
+        @keyframes defilerMontée { to { opacity: 1; transform: translateY(0); } }
+        .zone-texte-defilant ul { margin: 10px 0; padding-left: 15px; }
+        .zone-texte-defilant li { margin-bottom: 8px; list-style-type: "** "; }
+        .zone-images-droite { width: 65%; display: flex; flex-direction: column; gap: 50px; align-items: flex-end; }
+        .zone-images-droite img { border-radius: 15px; box-shadow: 5px 8px 25px rgba(0,0,0,0.5); max-width: 120%; height: 150%; }
+        
+        /* --- Boutons de Navigation --- */
+        .btn-navigation { display: inline-block; padding: 12px 30px; background-color: #27ae60; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 1.1em; box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: none; cursor: pointer; }
+        .btn-navigation:hover { background-color: #219a52; }
+        .btn-retour { background-color: #7f8c8d; margin-right: 10px; }
+        .btn-retour:hover { background-color: #95a5a6; }
+
+        /* --- Étapes Formulaires et Conteneurs --- */
+        .main-container { background: rgba(255, 255, 255, 0.98); padding: 30px; border-radius: 10px; margin: 20px auto; max-width: 1200px; text-align: left; color: #333; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-weight: bold; margin-bottom: 5px; color: #34495e; }
+        .form-group input, .form-group select { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px; }
+
+        /* --- Tableaux Énergie --- */
+        .champ-saisie { width: 95%; padding: 6px; border: 1px solid #bdc3c7; border-radius: 3px; box-sizing: border-box; }
+        .ligne-total { background-color: #6af1f1; font-weight: bold; }
+        .rendement-box { margin: 15px 0; padding: 12px; border: 1px dashed #16a085; display: inline-block; background: #33d4b7; border-radius: 5px; }
+        
+        /* --- Boutons Action Tableaux --- */
+        .btn-suppr { background-color: #e74c3c; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 3px; font-weight: bold; }
+        .btn-suppr:hover { background-color: #c0392b; }
+        .btn-add { background-color: #2980b9; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; margin-bottom: 15px; font-weight: bold; }
+        .btn-add:hover { background-color: #2471a3; }
+
+        /* --- Menu de sélection des manipulations --- */
+        .menu-manip { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; margin: 25px 0 10px; }
+        .carte-manip {
+            width: 190px; padding: 20px 15px; background: #f4f6f7; border: 2px solid #dfe4e6; border-radius: 10px;
+            cursor: pointer; text-align: center; transition: transform .15s ease, border-color .15s ease, background .15s ease;
+            font-weight: bold; color: #2c3e50;
+        }
+        .carte-manip:hover { transform: translateY(-4px); border-color: #27ae60; background: #eafaf1; }
+        .carte-manip .emoji { font-size: 2em; display: block; margin-bottom: 8px; }
+
+        /* --- Cours théorique --- */
+        details { background: #f4f6f7; border: 1px solid #dfe4e6; border-radius: 8px; padding: 12px 18px; margin-bottom: 12px; }
+        details summary { cursor: pointer; color: #2c3e50; font-size: 1.05em; }
+        details p { line-height: 1.5; margin-bottom: 0; margin-top: 10px; }
+
+        /* --- Étape simulation --- */
+        #simu-titre { text-align: center; margin-bottom: 5px; }
+        #simu-sous-titre { text-align: center; color: #7f8c8d; margin-top: 0; margin-bottom: 20px; font-size: .95em; }
+        #simu-controles {
+            display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-end;
+            background: #f4f6f7; border-radius: 8px; padding: 15px; margin-bottom: 18px;
+        }
+        #simu-controles .ctrl-group { display: flex; flex-direction: column; font-size: .85em; font-weight: bold; color: #34495e; }
+        #simu-controles input[type="number"] { width: 80px; padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
+        #simu-controles input[type="range"] { width: 160px; }
+        #simu-info {
+            max-width: 860px; margin: 15px auto 0; background: #eafaf1; border: 1px dashed #16a085; border-radius: 6px;
+            padding: 12px 18px; font-size: .95em; color: #1b4332; text-align: center;
+        }
+        #labo-optique { display: block; margin: 0 auto; background: #0d1b2a; border-radius: 10px; touch-action: none; }
+        .instructions-drag { text-align: center; color: #7f8c8d; font-size: .85em; margin-top: 8px; }
+
+    </style>
+</head>
+<body id="fond-site">
+  <section id="etape-bienvenue" class="section-etape active">
+        <h1 style="color: rgb(7, 153, 63)">Sci.Lab.VIR</h1>
+        <div class="bienvenue-container">
+            <div class="zone-texte-defilant">
+                <p>j'suis ton laboratoire scientifique virtuel pour des manipulations en optique et voici ceux dont je suis capable  :</p> 
+                <ul>
+                    <li>Réflexion de la lumière</li>
+                    <li>Réfraction de la lumière </li>
+                    <li>les manipulations avec les miroirs ainsi que les lentilles</li>
+                    <li>les dioptres </li>
+                    <li>un cours théorique sur chacune de ses notions </li>
+                </ul>
+                <p>Souhaitez-vous commencer votre travail chez nous ? Si oui, appuyez sur le bouton ci-dessous.</p>
+                <button class="btn-navigation" onclick="changerEtape('commencer')">Commencer le travail</button>
+            </div>
+
+            <div class="zone-images-droite">
+                <img src="chantier2.jpg" width="200" height="200" alt="Chantier PV 1">
+                <img src="chantier3.jpg" width="200" height="200" alt="Chantier PV 3">
+            </div>
+        </div>
+  </section>
+
+  <section id="etape-commencer" class="section-etape">
+    <div class="main-container">
+        <h2>Choisis une manipulation</h2>
+        <div class="menu-manip">
+            <div class="carte-manip" onclick="lancerSimulation('reflexion')"><span class="emoji">🪞</span>Réflexion</div>
+            <div class="carte-manip" onclick="lancerSimulation('refraction')"><span class="emoji">💧</span>Réfraction</div>
+            <div class="carte-manip" onclick="lancerSimulation('miroir')"><span class="emoji">🌗</span>Miroirs</div>
+            <div class="carte-manip" onclick="lancerSimulation('lentille')"><span class="emoji">🔍</span>Lentilles</div>
+            <div class="carte-manip" onclick="lancerSimulation('dioptre')"><span class="emoji">🔵</span>Dioptres</div>
+            <div class="carte-manip" onclick="lancerSimulation('prisme')"><span class="emoji">🌈</span>Prisme</div>
+            <div class="carte-manip" onclick="lancerSimulation('association')"><span class="emoji">🔗</span>Association de lentilles</div>
+        </div>
+        <div style="text-align:center; margin-top:15px;">
+            <button class="btn-navigation" style="background-color:#8e44ad;" onclick="changerEtape('cours')">📚 Cours théorique</button>
+        </div>
+        <div style="text-align:center; margin-top:15px;">
+            <button class="btn-navigation btn-retour" onclick="changerEtape('bienvenue')">Retour</button>
+        </div>
+    </div>
+  </section>
+
+  <section id="etape-cours" class="section-etape">
+    <div class="main-container">
+        <h2>Cours théorique</h2>
+        <p style="text-align:center; color:#7f8c8d; margin-top:-10px;">Clique sur un titre pour dérouler le cours correspondant.</p>
+
+        <details>
+            <summary><strong>🪞 Réflexion de la lumière</strong></summary>
+            <p>Lorsqu'un rayon lumineux rencontre une surface réfléchissante (miroir), il repart dans le même milieu.
+            La <strong>loi de la réflexion</strong> stipule que le rayon incident, la normale à la surface au point
+            d'incidence, et le rayon réfléchi sont dans un même plan, et que l'angle d'incidence θᵢ (mesuré par
+            rapport à la normale) est égal à l'angle de réflexion θᵣ : <strong>θᵢ = θᵣ</strong>.</p>
+        </details>
+
+        <details>
+            <summary><strong>💧 Réfraction de la lumière</strong></summary>
+            <p>Quand la lumière passe d'un milieu transparent d'indice n₁ à un autre d'indice n₂, elle change de
+            direction à la traversée du dioptre : c'est la <strong>réfraction</strong>. Elle est régie par la
+            <strong>loi de Snell-Descartes</strong> : n₁·sin(θ₁) = n₂·sin(θ₂), où θ₁ et θ₂ sont les angles
+            d'incidence et de réfraction par rapport à la normale. Si n₁ > n₂ et que θ₁ dépasse l'angle limite
+            (sin θ_lim = n₂/n₁), il se produit une <strong>réflexion totale interne</strong> : plus aucune lumière
+            ne traverse le dioptre.</p>
+        </details>
+
+        <details>
+            <summary><strong>🌗 Miroirs sphériques</strong></summary>
+            <p>Un miroir sphérique (concave ou convexe) possède un centre de courbure C, un pôle O (sommet) et un
+            foyer F situé au milieu de [OC], avec f = OF. La <strong>relation de conjugaison</strong> (formule de
+            Descartes, avec origine au sommet) s'écrit : 1/OA + 1/OA' = 1/OF, où A est l'objet et A' son image. Le
+            grandissement transversal vaut γ = A'B'/AB = −OA'/OA. Un miroir concave (f &gt; 0) peut donner une image
+            réelle ou virtuelle selon la position de l'objet ; un miroir convexe (f &lt; 0) donne toujours une image
+            virtuelle, droite et réduite.</p>
+        </details>
+
+        <details>
+            <summary><strong>🔍 Lentilles minces</strong></summary>
+            <p>Une lentille mince convergente (f' &gt; 0) ou divergente (f' &lt; 0) possède un centre optique O, un
+            foyer objet F et un foyer image F'. La <strong>relation de conjugaison</strong> s'écrit :
+            1/OA' − 1/OA = 1/OF'. Le grandissement vaut γ = A'B'/AB = OA'/OA. Une lentille convergente donne une
+            image réelle si l'objet est situé au-delà du foyer objet, et une image virtuelle, droite et agrandie
+            (effet loupe) si l'objet est entre le foyer et le centre optique.</p>
+        </details>
+
+        <details>
+            <summary><strong>🔵 Dioptre sphérique</strong></summary>
+            <p>Un dioptre sphérique est une surface courbe séparant deux milieux d'indices n₁ et n₂, de centre de
+            courbure C et de sommet O. La <strong>relation de conjugaison</strong> s'écrit :
+            n₂/OA' − n₁/OA = (n₂ − n₁)/OC. Contrairement au dioptre plan, le dioptre sphérique peut faire converger
+            ou diverger les rayons, et se comporte comme une "brique de base" pour l'étude des lentilles (une
+            lentille étant l'association de deux dioptres sphériques).</p>
+        </details>
+
+        <details>
+            <summary><strong>🌈 Prisme et dispersion</strong></summary>
+            <p>Un prisme est un milieu transparent limité par deux faces planes non parallèles formant un angle
+            (l'angle au sommet). La lumière se réfracte à l'entrée puis à la sortie du prisme. L'indice de
+            réfraction du verre dépend légèrement de la longueur d'onde (donc de la couleur) : c'est la
+            <strong>dispersion chromatique</strong>. Le violet, plus dévié, correspond à l'indice le plus élevé ; le
+            rouge, moins dévié, correspond à l'indice le plus faible. C'est ce phénomène qui décompose la lumière
+            blanche en un spectre de couleurs (comme dans un arc-en-ciel).</p>
+        </details>
+
+        <details>
+            <summary><strong>🔗 Association de lentilles</strong></summary>
+            <p>Lorsque deux lentilles minces L₁ (centre O₁) et L₂ (centre O₂) sont placées sur le même axe optique,
+            on traite le système <strong>étape par étape</strong> : l'image A₁B₁ formée par L₁ (réelle ou virtuelle)
+            devient l'<strong>objet</strong> de L₂, même si elle se trouve "derrière" O₂. On applique la relation de
+            conjugaison de L₂ à cet objet intermédiaire pour obtenir l'image finale A₂B₂. Le grandissement total du
+            système est le produit des grandissements de chaque lentille : γ_total = γ₁ × γ₂.</p>
+        </details>
+
+        <div style="text-align:center; margin-top:25px;">
+            <button class="btn-navigation btn-retour" onclick="changerEtape('commencer')">Retour au menu</button>
+        </div>
+    </div>
+  </section>
+
+  <section id="etape-simulation" class="section-etape">
+    <div class="main-container">
+        <h2 id="simu-titre">Simulation</h2>
+        <p id="simu-sous-titre"></p>
+        <div id="simu-controles"></div>
+        <canvas id="labo-optique" width="880" height="480"></canvas>
+        <p class="instructions-drag">🖱️ Clique-glisse le point coloré pour changer sa position.</p>
+        <div id="simu-info"></div>
+        <div style="text-align:center; margin-top:20px;">
+            <button class="btn-navigation btn-retour" onclick="changerEtape('commencer')">Retour au menu</button>
+        </div>
+    </div>
+  </section>
+
+  <script>
+
+    /* ===================== NAVIGATION ENTRE ÉTAPES ===================== */
+    function changerEtape(etapeId) {
+        document.querySelectorAll('.section-etape').forEach(section => {
+            section.classList.remove('active');
+        });
+        document.getElementById(`etape-${etapeId}`).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+
+    /* ===================== OUTILS DE DESSIN CANVAS ===================== */
+    const canvas = document.getElementById('labo-optique');
+    const ctx = canvas.getContext('2d');
+
+    function ligne(x1, y1, x2, y2, couleur, pointille = false, epaisseur = 1.5) {
+        ctx.save();
+        ctx.strokeStyle = couleur;
+        ctx.lineWidth = epaisseur;
+        ctx.setLineDash(pointille ? [6, 5] : []);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function rayon(x1, y1, x2, y2, couleur, pointille = false, epaisseur = 2) {
+        ligne(x1, y1, x2, y2, couleur, pointille, epaisseur);
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const taille = 9;
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.fillStyle = couleur;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - taille * Math.cos(angle - Math.PI / 6), y2 - taille * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - taille * Math.cos(angle + Math.PI / 6), y2 - taille * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function point(x, y, couleur, rayonPx = 8) {
+        ctx.save();
+        ctx.fillStyle = couleur;
+        ctx.beginPath();
+        ctx.arc(x, y, rayonPx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function texte(txt, x, y, couleur = '#ffffff', taille = 14, align = 'left') {
+        ctx.save();
+        ctx.fillStyle = couleur;
+        ctx.font = `${taille}px sans-serif`;
+        ctx.textAlign = align;
+        ctx.fillText(txt, x, y);
+        ctx.restore();
+    }
+
+    function arcAngle(cx, cy, r, aDepart, aFin, couleur) {
+        ctx.save();
+        ctx.strokeStyle = couleur;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, aDepart, aFin);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function effacer() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    /* ---- outils vectoriels (utilisés par le prisme) ---- */
+    function vSub(a, b) { return { x: a.x - b.x, y: a.y - b.y }; }
+    function vNormaliser(v) { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; }
+
+    // Réfraction vectorielle (formule de Snell-Descartes en vecteurs). Retourne null en cas de réflexion totale.
+    function refracterVecteur(d, n, n1, n2) {
+        let cosi = -(d.x * n.x + d.y * n.y);
+        let nn = n;
+        if (cosi < 0) { nn = { x: -n.x, y: -n.y }; cosi = -cosi; }
+        const eta = n1 / n2;
+        const sin2t = eta * eta * (1 - cosi * cosi);
+        if (sin2t > 1) return null; // réflexion totale interne
+        const cost = Math.sqrt(1 - sin2t);
+        return {
+            x: eta * d.x + (eta * cosi - cost) * nn.x,
+            y: eta * d.y + (eta * cosi - cost) * nn.y
+        };
+    }
+
+    // Intersection d'un rayon (origine P0, direction dir) avec le segment [A,B]
+    function intersectionRayonSegment(P0, dir, A, B) {
+        const dx2 = B.x - A.x, dy2 = B.y - A.y;
+        const denom = dir.x * dy2 - dir.y * dx2;
+        if (Math.abs(denom) < 1e-9) return null;
+        const t = ((A.x - P0.x) * dy2 - (A.y - P0.y) * dx2) / denom;
+        return { x: P0.x + t * dir.x, y: P0.y + t * dir.y, t };
+    }
+
+    /* ===================== ÉTAT GLOBAL DE LA SIMULATION ===================== */
+    const etat = {
+        mode: null,
+        poignee: { x: 0, y: 0 },   // point déplaçable (source ou objet)
+        n1: 1.00,
+        n2: 1.50,
+        f: 120,
+        typeMiroirLentille: 'concave', // ou 'convexe' / 'convergente' / 'divergente'
+        R: 200,
+        nMoyen: 1.52,               // indice moyen du verre du prisme
+        f1: 120, type1: 'convergente',
+        f2: 120, type2: 'convergente',
+        e: 220,                     // distance entre les deux lentilles
+        enTrainDeGlisser: false
+    };
+
+    const AXE_Y = 250;
+    const POLE_X = 620;
+    const INTERFACE_Y = 300;
+    const MIROIR_PLAN_Y = 400;
+
+    /* ===================== LANCEMENT D'UNE SIMULATION ===================== */
+    function lancerSimulation(mode) {
+        etat.mode = mode;
+        changerEtape('simulation');
+
+        const titres = {
+            reflexion: ['Réflexion de la lumière', 'Loi de la réflexion : l\'angle d\'incidence est égal à l\'angle de réflexion.'],
+            refraction: ['Réfraction de la lumière', 'Loi de Snell-Descartes : n₁·sin(θ₁) = n₂·sin(θ₂).'],
+            miroir: ['Miroirs sphériques', 'Relation de conjugaison : 1/OA + 1/OA\' = 1/OF (formule de Descartes).'],
+            lentille: ['Lentilles minces', 'Relation de conjugaison : 1/OA\' − 1/OA = 1/OF\'.'],
+            dioptre: ['Dioptre sphérique', 'Relation de conjugaison : n₂/OA\' − n₁/OA = (n₂−n₁)/OC.'],
+            prisme: ['Prisme et dispersion', 'L\'indice du verre dépend de la couleur : chaque couleur est déviée différemment.'],
+            association: ['Association de deux lentilles', 'L\'image de L₁ sert d\'objet pour L₂ : γ_total = γ₁ × γ₂.']
+        };
+        document.getElementById('simu-titre').textContent = titres[mode][0];
+        document.getElementById('simu-sous-titre').textContent = titres[mode][1];
+
+        genererControles(mode);
+        positionInitiale(mode);
+        dessiner();
+    }
+
+    function genererControles(mode) {
+        const zone = document.getElementById('simu-controles');
+        zone.innerHTML = '';
+
+        if (mode === 'refraction') {
+            zone.innerHTML = `
+                <div class="ctrl-group">n₁ (milieu du haut)
+                    <input type="number" id="ctrl-n1" min="1" max="2.5" step="0.05" value="${etat.n1}"></div>
+                <div class="ctrl-group">n₂ (milieu du bas)
+                    <input type="number" id="ctrl-n2" min="1" max="2.5" step="0.05" value="${etat.n2}"></div>`;
+            document.getElementById('ctrl-n1').oninput = e => { etat.n1 = parseFloat(e.target.value) || 1; dessiner(); };
+            document.getElementById('ctrl-n2').oninput = e => { etat.n2 = parseFloat(e.target.value) || 1; dessiner(); };
+        }
+
+        if (mode === 'miroir' || mode === 'lentille') {
+            const labelA = mode === 'miroir' ? 'Concave' : 'Convergente';
+            const labelB = mode === 'miroir' ? 'Convexe' : 'Divergente';
+            const valA = mode === 'miroir' ? 'concave' : 'convergente';
+            const valB = mode === 'miroir' ? 'convexe' : 'divergente';
+            etat.typeMiroirLentille = valA;
+            zone.innerHTML = `
+                <div class="ctrl-group">Type
+                    <select id="ctrl-type">
+                        <option value="${valA}">${labelA}</option>
+                        <option value="${valB}">${labelB}</option>
+                    </select></div>
+                <div class="ctrl-group">Distance focale |f| = <span id="valeur-f">${etat.f}</span> px
+                    <input type="range" id="ctrl-f" min="60" max="220" step="5" value="${etat.f}"></div>`;
+            document.getElementById('ctrl-type').onchange = e => { etat.typeMiroirLentille = e.target.value; dessiner(); };
+            document.getElementById('ctrl-f').oninput = e => {
+                etat.f = parseFloat(e.target.value);
+                document.getElementById('valeur-f').textContent = etat.f;
+                dessiner();
+            };
+        }
+
+        if (mode === 'dioptre') {
+            zone.innerHTML = `
+                <div class="ctrl-group">n₁ (avant)
+                    <input type="number" id="ctrl-n1" min="1" max="2.5" step="0.05" value="${etat.n1}"></div>
+                <div class="ctrl-group">n₂ (après)
+                    <input type="number" id="ctrl-n2" min="1" max="2.5" step="0.05" value="${etat.n2}"></div>
+                <div class="ctrl-group">Rayon de courbure R = <span id="valeur-R">${etat.R}</span> px
+                    <input type="range" id="ctrl-R" min="100" max="320" step="10" value="${etat.R}"></div>`;
+            document.getElementById('ctrl-n1').oninput = e => { etat.n1 = parseFloat(e.target.value) || 1; dessiner(); };
+            document.getElementById('ctrl-n2').oninput = e => { etat.n2 = parseFloat(e.target.value) || 1; dessiner(); };
+            document.getElementById('ctrl-R').oninput = e => {
+                etat.R = parseFloat(e.target.value);
+                document.getElementById('valeur-R').textContent = etat.R;
+                dessiner();
+            };
+        }
+
+        if (mode === 'prisme') {
+            zone.innerHTML = `
+                <div class="ctrl-group">Indice moyen du verre n = <span id="valeur-n">${etat.nMoyen.toFixed(2)}</span>
+                    <input type="range" id="ctrl-n" min="1.40" max="1.70" step="0.01" value="${etat.nMoyen}"></div>`;
+            document.getElementById('ctrl-n').oninput = e => {
+                etat.nMoyen = parseFloat(e.target.value);
+                document.getElementById('valeur-n').textContent = etat.nMoyen.toFixed(2);
+                dessiner();
+            };
+        }
+
+        if (mode === 'association') {
+            etat.type1 = 'convergente'; etat.type2 = 'convergente';
+            zone.innerHTML = `
+                <div class="ctrl-group">Type L₁
+                    <select id="ctrl-type1"><option value="convergente">Convergente</option><option value="divergente">Divergente</option></select></div>
+                <div class="ctrl-group">f₁ = <span id="valeur-f1">${etat.f1}</span> px
+                    <input type="range" id="ctrl-f1" min="60" max="220" step="5" value="${etat.f1}"></div>
+                <div class="ctrl-group">Type L₂
+                    <select id="ctrl-type2"><option value="convergente">Convergente</option><option value="divergente">Divergente</option></select></div>
+                <div class="ctrl-group">f₂ = <span id="valeur-f2">${etat.f2}</span> px
+                    <input type="range" id="ctrl-f2" min="60" max="220" step="5" value="${etat.f2}"></div>
+                <div class="ctrl-group">Distance O₁O₂ = <span id="valeur-e">${etat.e}</span> px
+                    <input type="range" id="ctrl-e" min="120" max="380" step="10" value="${etat.e}"></div>`;
+            document.getElementById('ctrl-type1').onchange = e => { etat.type1 = e.target.value; dessiner(); };
+            document.getElementById('ctrl-type2').onchange = e => { etat.type2 = e.target.value; dessiner(); };
+            document.getElementById('ctrl-f1').oninput = e => { etat.f1 = parseFloat(e.target.value); document.getElementById('valeur-f1').textContent = etat.f1; dessiner(); };
+            document.getElementById('ctrl-f2').oninput = e => { etat.f2 = parseFloat(e.target.value); document.getElementById('valeur-f2').textContent = etat.f2; dessiner(); };
+            document.getElementById('ctrl-e').oninput = e => { etat.e = parseFloat(e.target.value); document.getElementById('valeur-e').textContent = etat.e; dessiner(); };
+        }
+    }
+
+    function positionInitiale(mode) {
+        if (mode === 'reflexion') etat.poignee = { x: 280, y: 150 };
+        if (mode === 'refraction') etat.poignee = { x: 280, y: 130 };
+        if (mode === 'miroir') etat.poignee = { x: 340, y: 170 };
+        if (mode === 'lentille') etat.poignee = { x: 300, y: 170 };
+        if (mode === 'dioptre') etat.poignee = { x: 280, y: 170 };
+        if (mode === 'prisme') etat.poignee = { x: 180, y: 230 };
+        if (mode === 'association') etat.poignee = { x: 150, y: 180 };
+    }
+
+    /* ===================== LIMITES DE DÉPLACEMENT DE LA POIGNÉE ===================== */
+    function limiter(mode, x, y) {
+        if (mode === 'reflexion') return { x: clamp(x, 60, 780), y: clamp(y, 60, MIROIR_PLAN_Y - 20) };
+        if (mode === 'refraction') return { x: clamp(x, 60, 780), y: clamp(y, 40, INTERFACE_Y - 15) };
+        if (mode === 'miroir') return { x: clamp(x, 100, POLE_X - 60), y: clamp(y, 40, 460) };
+        if (mode === 'lentille') return { x: clamp(x, 60, POLE_X - 60), y: clamp(y, 40, 460) };
+        if (mode === 'dioptre') return { x: clamp(x, 60, POLE_X - 60), y: clamp(y, 40, 460) };
+        if (mode === 'prisme') return { x: clamp(x, 40, 330), y: clamp(y, 40, 460) };
+        if (mode === 'association') return { x: clamp(x, 60, 280), y: clamp(y, 40, 460) };
+        return { x, y };
+    }
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    /* ===================== INTERACTION SOURIS / TACTILE ===================== */
+    function positionCurseur(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+            x: (evt.clientX - rect.left) * scaleX,
+            y: (evt.clientY - rect.top) * scaleY
+        };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+        const p = positionCurseur(e);
+        const d = Math.hypot(p.x - etat.poignee.x, p.y - etat.poignee.y);
+        if (d < 25) {
+            etat.enTrainDeGlisser = true;
+            canvas.style.cursor = 'grabbing';
+        }
+    });
+    canvas.addEventListener('pointermove', e => {
+        if (!etat.enTrainDeGlisser) return;
+        const p = positionCurseur(e);
+        etat.poignee = limiter(etat.mode, p.x, p.y);
+        dessiner();
+    });
+    window.addEventListener('pointerup', () => {
+        etat.enTrainDeGlisser = false;
+        canvas.style.cursor = 'grab';
+    });
+    canvas.style.cursor = 'grab';
+
+    /* ===================== DESSIN PRINCIPAL (aiguillage) ===================== */
+    function dessiner() {
+        effacer();
+        if (etat.mode === 'reflexion') dessinerReflexion();
+        else if (etat.mode === 'refraction') dessinerRefraction();
+        else if (etat.mode === 'miroir') dessinerMiroir();
+        else if (etat.mode === 'lentille') dessinerLentille();
+        else if (etat.mode === 'dioptre') dessinerDioptre();
+        else if (etat.mode === 'prisme') dessinerPrisme();
+        else if (etat.mode === 'association') dessinerAssociation();
+    }
+
+    /* ===================== 1. RÉFLEXION (miroir plan) ===================== */
+    function dessinerReflexion() {
+        const I = { x: 480, y: MIROIR_PLAN_Y };
+        const S = etat.poignee;
+
+        // Miroir
+        ligne(80, MIROIR_PLAN_Y, 800, MIROIR_PLAN_Y, '#dcdde1', false, 4);
+        for (let x = 90; x < 800; x += 18) ligne(x, MIROIR_PLAN_Y, x - 10, MIROIR_PLAN_Y + 12, '#7f8c8d', false, 1);
+
+        // Normale
+        ligne(I.x, I.y - 120, I.x, I.y + 20, '#95a5a6', true, 1);
+        texte('normale', I.x + 6, I.y - 110, '#95a5a6', 12);
+
+        const dx = I.x - S.x, dy = I.y - S.y;
+        const longueur = Math.hypot(dx, dy);
+
+        // Rayon incident
+        rayon(S.x, S.y, I.x, I.y, '#f1c40f');
+        // Rayon réfléchi (même angle, de l'autre côté de la normale)
+        const long2 = Math.max(longueur, 150);
+        const echelle = long2 / longueur;
+        rayon(I.x, I.y, I.x + dx * echelle, I.y - dy * echelle, '#f39c12');
+
+        point(S.x, S.y, '#e74c3c');
+        texte('Source S', S.x + 12, S.y - 8, '#ffffff', 13);
+        point(I.x, I.y, '#3498db', 5);
+
+        const theta = Math.atan2(Math.abs(dx), dy) * 180 / Math.PI;
+        document.getElementById('simu-info').innerHTML =
+            `Angle d'incidence θᵢ = <b>${theta.toFixed(1)}°</b> &nbsp;→&nbsp; Angle de réflexion θᵣ = <b>${theta.toFixed(1)}°</b> (θᵢ = θᵣ)`;
+    }
+
+    /* ===================== 2. RÉFRACTION (dioptre plan) ===================== */
+    function dessinerRefraction() {
+        const I = { x: 480, y: INTERFACE_Y };
+        const S = etat.poignee;
+
+        // Milieux
+        ctx.save();
+        ctx.fillStyle = 'rgba(52,152,219,0.12)';
+        ctx.fillRect(0, 0, canvas.width, INTERFACE_Y);
+        ctx.fillStyle = 'rgba(46,204,113,0.15)';
+        ctx.fillRect(0, INTERFACE_Y, canvas.width, canvas.height - INTERFACE_Y);
+        ctx.restore();
+        ligne(60, INTERFACE_Y, 820, INTERFACE_Y, '#ecf0f1', false, 2);
+        texte(`n₁ = ${etat.n1.toFixed(2)}`, 80, 40, '#ffffff', 14);
+        texte(`n₂ = ${etat.n2.toFixed(2)}`, 80, INTERFACE_Y + 40, '#ffffff', 14);
+
+        // Normale
+        ligne(I.x, I.y - 130, I.x, I.y + 130, '#95a5a6', true, 1);
+
+        const dx = I.x - S.x, dy = I.y - S.y;
+        const hyp1 = Math.hypot(dx, dy);
+        const sinTheta1 = Math.abs(dx) / hyp1;
+        const theta1 = Math.asin(sinTheta1);
+        const signeDx = dx === 0 ? 1 : Math.sign(dx);
+
+        rayon(S.x, S.y, I.x, I.y, '#f1c40f');
+        point(S.x, S.y, '#e74c3c');
+        texte('Source S', S.x + 12, S.y - 8, '#ffffff', 13);
+
+        // Rayon réfléchi partiel (fin, discret)
+        rayon(I.x, I.y, I.x + dx, I.y - dy, '#f39c12', true, 1.2);
+
+        const sinTheta2 = (etat.n1 / etat.n2) * sinTheta1;
+        let infoHTML;
+        if (sinTheta2 > 1) {
+            // Réflexion totale interne
+            infoHTML = `θ₁ = ${(theta1 * 180 / Math.PI).toFixed(1)}° — <b>réflexion totale interne</b> (n₁ > n₂ et θ₁ dépasse l'angle limite)`;
+        } else {
+            const theta2 = Math.asin(sinTheta2);
+            const longueur2 = 160;
+            const xf = I.x + signeDx * longueur2 * Math.sin(theta2);
+            const yf = I.y + longueur2 * Math.cos(theta2);
+            rayon(I.x, I.y, xf, yf, '#2ecc71');
+            infoHTML = `θ₁ = ${(theta1 * 180 / Math.PI).toFixed(1)}° &nbsp;→&nbsp; θ₂ = ${(theta2 * 180 / Math.PI).toFixed(1)}° &nbsp;(n₁·sinθ₁ = n₂·sinθ₂)`;
+        }
+        point(I.x, I.y, '#3498db', 5);
+        document.getElementById('simu-info').innerHTML = infoHTML;
+    }
+
+    /* ===================== Fonctions communes miroir / lentille / dioptre ===================== */
+    function dessinerAxeOptique(xMin = 40, xMax = 840) {
+        rayon(xMin, AXE_Y, xMax, AXE_Y, '#5d6d7e', false, 1.2);
+    }
+
+    function fleche(x, yBase, yPointe, couleur, pointille = false) {
+        rayon(x, yBase, x, yPointe, couleur, pointille, 2.5);
+    }
+
+    /* ===================== 3. MIROIRS SPHÉRIQUES ===================== */
+    function dessinerMiroir() {
+        dessinerAxeOptique();
+        const concave = etat.typeMiroirLentille === 'concave';
+        const fSigne = concave ? etat.f : -etat.f;
+
+        const F = { x: POLE_X - fSigne, y: AXE_Y };
+        const C = { x: POLE_X - 2 * fSigne, y: AXE_Y };
+
+        // Miroir (arc)
+        ctx.save();
+        ctx.strokeStyle = '#00c2ff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        const rArc = 260;
+        if (concave) ctx.arc(POLE_X + rArc, AXE_Y, rArc, Math.PI - 0.42, Math.PI + 0.42);
+        else ctx.arc(POLE_X - rArc, AXE_Y, rArc, -0.42, 0.42);
+        ctx.stroke();
+        ctx.restore();
+        for (let y = AXE_Y - 100; y <= AXE_Y + 100; y += 14) {
+            const back = concave ? 12 : -12;
+            ligne(POLE_X, y, POLE_X + back, y - 7, '#7f8c8d', false, 1);
+        }
+
+        point(F.x, F.y, '#f1c40f', 5); texte('F', F.x - 4, F.y - 12, '#f1c40f', 13, 'center');
+        point(C.x, C.y, '#e67e22', 5); texte('C', C.x - 4, C.y - 12, '#e67e22', 13, 'center');
+        texte('pôle', POLE_X, AXE_Y + 22, '#5d6d7e', 11, 'center');
+
+        // Objet
+        const A = etat.poignee;
+        fleche(A.x, AXE_Y, A.y, '#2ecc71');
+        texte('objet', A.x - 10, A.y - 10, '#2ecc71', 12);
+
+        const doDist = POLE_X - A.x;
+        const ho = AXE_Y - A.y;
+        if (Math.abs(doDist - fSigne) < 1) {
+            document.getElementById('simu-info').innerHTML = `Objet placé (environ) au foyer : les rayons ressortent parallèles, l'image se forme à l'infini.`;
+            return;
+        }
+        const diDist = 1 / (1 / fSigne - 1 / doDist);
+        const m = -diDist / doDist;
+        const hi = m * ho;
+        const xi = POLE_X - diDist;
+        const yi = AXE_Y - hi;
+        const reel = diDist > 0;
+
+        // Rayon 1 : parallèle à l'axe -> passe par F après réflexion
+        const P1 = { x: POLE_X, y: A.y };
+        rayon(A.x, A.y, P1.x, P1.y, '#ecf0f1', false, 1.6);
+        rayon(P1.x, P1.y, xi, yi, '#ecf0f1', !reel, 1.6);
+
+        // Rayon 2 : passe par le centre C -> revient sur lui-même
+        rayon(A.x, A.y, C.x, C.y, '#bdc3c7', false, 1.2);
+        rayon(C.x, C.y, xi, yi, '#bdc3c7', !reel, 1.2);
+
+        // Image
+        fleche(xi, AXE_Y, yi, reel ? '#e74c3c' : '#e74c3c');
+        texte('image', xi + 6, yi - 8, '#e74c3c', 12);
+
+        document.getElementById('simu-info').innerHTML =
+            `OA = ${doDist.toFixed(0)}px, OA' = ${diDist.toFixed(0)}px, f = ${fSigne.toFixed(0)}px, grandissement γ = ${m.toFixed(2)} ` +
+            `→ image <b>${reel ? 'réelle' : 'virtuelle'}</b>, <b>${m < 0 ? 'inversée' : 'droite'}</b>, <b>${Math.abs(m) > 1 ? 'agrandie' : 'réduite'}</b>.`;
+    }
+
+    /* ===================== 4. LENTILLES MINCES ===================== */
+    function dessinerLentille() {
+        dessinerAxeOptique();
+        const convergente = etat.typeMiroirLentille === 'convergente';
+        const fSigne = convergente ? etat.f : -etat.f;
+        const O = { x: POLE_X, y: AXE_Y };
+        const F = { x: O.x - fSigne, y: AXE_Y };
+        const Fp = { x: O.x + fSigne, y: AXE_Y };
+
+        // Corps de la lentille
+        ctx.save();
+        ctx.strokeStyle = '#00c2ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(O.x, AXE_Y - 130);
+        ctx.lineTo(O.x, AXE_Y + 130);
+        ctx.stroke();
+        ctx.restore();
+        const dirHaut = convergente ? -1 : 1;
+        rayon(O.x, AXE_Y - 130, O.x - dirHaut * 12, AXE_Y - 130 + 16 * dirHaut, '#00c2ff', false, 3);
+        rayon(O.x, AXE_Y + 130, O.x + dirHaut * 12, AXE_Y + 130 - 16 * dirHaut, '#00c2ff', false, 3);
+
+        point(F.x, F.y, '#f1c40f', 5); texte('F', F.x, F.y - 12, '#f1c40f', 13, 'center');
+        point(Fp.x, Fp.y, '#f1c40f', 5); texte("F'", Fp.x, Fp.y - 12, '#f1c40f', 13, 'center');
+        texte('O', O.x, AXE_Y + 22, '#5d6d7e', 11, 'center');
+
+        const A = etat.poignee;
+        fleche(A.x, AXE_Y, A.y, '#2ecc71');
+        texte('objet', A.x - 10, A.y - 10, '#2ecc71', 12);
+
+        const OA = A.x - O.x; // négatif (objet à gauche)
+        const ho = AXE_Y - A.y;
+        if (Math.abs(OA) < 1) { document.getElementById('simu-info').innerHTML = `Éloigne l'objet de la lentille.`; return; }
+
+        const invOAp = 1 / OA + 1 / fSigne;
+        if (Math.abs(invOAp) < 1e-6) {
+            document.getElementById('simu-info').innerHTML = `Objet au foyer objet : image rejetée à l'infini.`;
+            return;
+        }
+        const OAp = 1 / invOAp;
+        const m = OAp / OA;
+        const hi = m * ho;
+        const xi = O.x + OAp;
+        const yi = AXE_Y - hi;
+        const reel = OAp > 0;
+
+        // Rayon 1 : parallèle à l'axe -> émerge en direction de F'
+        rayon(A.x, A.y, O.x, A.y, '#ecf0f1', false, 1.6);
+        rayon(O.x, A.y, xi, yi, '#ecf0f1', !reel, 1.6);
+
+        // Rayon 2 : passe par le centre optique O (non dévié)
+        const long2 = 300;
+        const pente = (O.y - A.y) / (O.x - A.x);
+        rayon(A.x, A.y, O.x + long2, O.y + pente * long2, '#bdc3c7', false, 1.2);
+
+        fleche(xi, AXE_Y, yi, '#e74c3c');
+        texte('image', xi + 6, yi - 8, '#e74c3c', 12);
+
+        document.getElementById('simu-info').innerHTML =
+            `OA = ${OA.toFixed(0)}px, OA' = ${OAp.toFixed(0)}px, f' = ${fSigne.toFixed(0)}px, grandissement γ = ${m.toFixed(2)} ` +
+            `→ image <b>${reel ? 'réelle' : 'virtuelle'}</b>, <b>${m < 0 ? 'inversée' : 'droite'}</b>, <b>${Math.abs(m) > 1 ? 'agrandie' : 'réduite'}</b>.`;
+    }
+
+    /* ===================== 5. DIOPTRE SPHÉRIQUE ===================== */
+    function dessinerDioptre() {
+        dessinerAxeOptique();
+        const O = { x: POLE_X, y: AXE_Y };
+        const C = { x: O.x + etat.R, y: AXE_Y };
+
+        // Surface du dioptre (arc)
+        ctx.save();
+        ctx.strokeStyle = '#00c2ff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(C.x, C.y, Math.abs(etat.R), Math.PI - 0.5, Math.PI + 0.5);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(46,204,113,0.12)';
+        ctx.fillRect(O.x, 0, canvas.width - O.x, canvas.height);
+        ctx.restore();
+
+        point(C.x, C.y, '#e67e22', 5); texte('C', C.x, C.y - 12, '#e67e22', 13, 'center');
+        texte(`n₁ = ${etat.n1.toFixed(2)}`, 70, 40, '#ffffff', 14);
+        texte(`n₂ = ${etat.n2.toFixed(2)}`, O.x + 30, 40, '#ffffff', 14);
+
+        const A = etat.poignee;
+        fleche(A.x, AXE_Y, A.y, '#2ecc71');
+        texte('objet', A.x - 10, A.y - 10, '#2ecc71', 12);
+
+        const OA = A.x - O.x; // négatif
+        const ho = AXE_Y - A.y;
+        if (Math.abs(OA) < 1) { document.getElementById('simu-info').innerHTML = `Éloigne l'objet du dioptre.`; return; }
+
+        // n2/OA' - n1/OA = (n2-n1)/OC
+        const OC = etat.R;
+        const membreDroit = (etat.n2 - etat.n1) / OC + etat.n1 / OA;
+        if (Math.abs(membreDroit) < 1e-6) {
+            document.getElementById('simu-info').innerHTML = `Configuration limite : image à l'infini.`;
+            return;
+        }
+        const OAp = etat.n2 / membreDroit;
+        const m = (etat.n1 * OAp) / (etat.n2 * OA);
+        const hi = m * ho;
+        const xi = O.x + OAp;
+        const yi = AXE_Y - hi;
+        const reel = OAp > 0;
+
+        // Rayon 1 : parallèle à l'axe, réfracté en direction du 2nd foyer image (approximation paraxiale via la relation de conjugaison)
+        rayon(A.x, A.y, O.x, A.y, '#ecf0f1', false, 1.6);
+        rayon(O.x, A.y, xi, yi, '#ecf0f1', !reel, 1.6);
+
+        // Rayon 2 : passe par le centre C, non dévié (incidence normale)
+        const pente = (C.y - A.y) / (C.x - A.x);
+        rayon(A.x, A.y, C.x + 260, C.y + pente * 260, '#bdc3c7', false, 1.2);
+
+        fleche(xi, AXE_Y, yi, '#e74c3c');
+        texte('image', xi + 6, yi - 8, '#e74c3c', 12);
+
+        document.getElementById('simu-info').innerHTML =
+            `OA = ${OA.toFixed(0)}px, OA' = ${OAp.toFixed(0)}px, OC = ${OC.toFixed(0)}px, grandissement γ = ${m.toFixed(2)} ` +
+            `→ image <b>${reel ? 'réelle' : 'virtuelle'}</b>, <b>${m < 0 ? 'inversée' : 'droite'}</b>.`;
+    }
+
+    /* ===================== 6. PRISME (dispersion de la lumière) ===================== */
+    const COULEURS_PRISME = [
+        { nom: 'rouge',  decalage: -0.010, teinte: '#e74c3c' },
+        { nom: 'orange', decalage: -0.006, teinte: '#e67e22' },
+        { nom: 'jaune',  decalage:  0.000, teinte: '#f1c40f' },
+        { nom: 'vert',   decalage:  0.004, teinte: '#2ecc71' },
+        { nom: 'bleu',   decalage:  0.008, teinte: '#3498db' },
+        { nom: 'violet', decalage:  0.013, teinte: '#9b59b6' }
+    ];
+
+    function dessinerPrisme() {
+        const Apex = { x: 500, y: 90 };
+        const BaseG = { x: 380, y: 340 };
+        const BaseD = { x: 620, y: 340 };
+
+        // Contour du prisme
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,194,255,0.08)';
+        ctx.strokeStyle = '#00c2ff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(Apex.x, Apex.y);
+        ctx.lineTo(BaseG.x, BaseG.y);
+        ctx.lineTo(BaseD.x, BaseD.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        const dirGauche = vNormaliser(vSub(BaseG, Apex));
+        const dirDroite = vNormaliser(vSub(BaseD, Apex));
+        const normaleGauche = { x: -dirGauche.y, y: dirGauche.x };
+        const normaleDroite = { x: -dirDroite.y, y: dirDroite.x };
+
+        // Point d'incidence fixe sur la face gauche
+        const I1 = { x: Apex.x + 0.55 * (BaseG.x - Apex.x), y: Apex.y + 0.55 * (BaseG.y - Apex.y) };
+
+        const S = etat.poignee;
+        const dIn = vNormaliser(vSub(I1, S));
+        rayon(S.x, S.y, I1.x, I1.y, '#ffffff', false, 2.2);
+        point(S.x, S.y, '#e74c3c');
+        texte('lumière blanche', S.x - 10, S.y - 12, '#ffffff', 12);
+
+        let messageTIR = false;
+        COULEURS_PRISME.forEach(c => {
+            const n = etat.nMoyen + c.decalage;
+            const d2 = refracterVecteur(dIn, normaleGauche, 1, n);
+            if (!d2) return;
+            const I2 = intersectionRayonSegment(I1, d2, Apex, BaseD);
+            if (!I2 || I2.t <= 0) return;
+            rayon(I1.x, I1.y, I2.x, I2.y, c.teinte, false, 1.6);
+
+            const d3 = refracterVecteur(d2, normaleDroite, n, 1);
+            if (!d3) { messageTIR = true; return; }
+            const longueur = 170;
+            rayon(I2.x, I2.y, I2.x + d3.x * longueur, I2.y + d3.y * longueur, c.teinte, false, 2.2);
+        });
+
+        point(I1.x, I1.y, '#3498db', 4);
+        texte("n(rouge) < n(violet)", 60, 440, '#bdc3c7', 12);
+
+        const theta1 = Math.acos(Math.min(1, Math.abs(dIn.x * normaleGauche.x + dIn.y * normaleGauche.y))) * 180 / Math.PI;
+        document.getElementById('simu-info').innerHTML =
+            `Angle d'incidence ≈ <b>${theta1.toFixed(1)}°</b>, indice moyen n = ${etat.nMoyen.toFixed(2)}. ` +
+            `Chaque couleur a un indice légèrement différent → elle est déviée différemment : c'est la <b>dispersion</b>.` +
+            (messageTIR ? ' (certaines couleurs subissent une réflexion totale à la sortie : essaie de bouger la source.)' : '');
+    }
+
+    /* ===================== 7. ASSOCIATION DE DEUX LENTILLES ===================== */
+    function dessinerCorpsLentille(x, convergente) {
+        ctx.save();
+        ctx.strokeStyle = '#00c2ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x, AXE_Y - 130);
+        ctx.lineTo(x, AXE_Y + 130);
+        ctx.stroke();
+        ctx.restore();
+        const dirHaut = convergente ? -1 : 1;
+        rayon(x, AXE_Y - 130, x - dirHaut * 12, AXE_Y - 130 + 16 * dirHaut, '#00c2ff', false, 3);
+        rayon(x, AXE_Y + 130, x + dirHaut * 12, AXE_Y + 130 - 16 * dirHaut, '#00c2ff', false, 3);
+    }
+
+    function dessinerAssociation() {
+        dessinerAxeOptique();
+        const f1s = etat.type1 === 'convergente' ? etat.f1 : -etat.f1;
+        const f2s = etat.type2 === 'convergente' ? etat.f2 : -etat.f2;
+        const O1 = { x: 320, y: AXE_Y };
+        const O2 = { x: 320 + etat.e, y: AXE_Y };
+
+        dessinerCorpsLentille(O1.x, f1s > 0);
+        dessinerCorpsLentille(O2.x, f2s > 0);
+        texte('O₁', O1.x, AXE_Y + 22, '#5d6d7e', 11, 'center');
+        texte('O₂', O2.x, AXE_Y + 22, '#5d6d7e', 11, 'center');
+        point(O1.x - f1s, AXE_Y, '#f1c40f', 4); point(O1.x + f1s, AXE_Y, '#f1c40f', 4);
+        point(O2.x - f2s, AXE_Y, '#f1c40f', 4); point(O2.x + f2s, AXE_Y, '#f1c40f', 4);
+
+        const A = etat.poignee;
+        fleche(A.x, AXE_Y, A.y, '#2ecc71');
+        texte('objet', A.x - 10, A.y - 10, '#2ecc71', 12);
+
+        const OA1 = A.x - O1.x;
+        const ho = AXE_Y - A.y;
+        if (Math.abs(OA1) < 1 || O2.x - O1.x < 5) {
+            document.getElementById('simu-info').innerHTML = `Éloigne l'objet de L₁.`;
+            return;
+        }
+        const OA1p = 1 / (1 / OA1 + 1 / f1s);
+        const m1 = OA1p / OA1;
+        const h1 = m1 * ho;
+        const xIm1 = O1.x + OA1p;
+        const yIm1 = AXE_Y - h1;
+        const reel1 = OA1p > 0;
+
+        // Rayons à travers L1 vers l'image intermédiaire
+        rayon(A.x, A.y, O1.x, A.y, '#ecf0f1', false, 1.4);
+        rayon(O1.x, A.y, xIm1, yIm1, '#ecf0f1', !reel1, 1.4);
+        fleche(xIm1, AXE_Y, yIm1, '#f39c12');
+        texte("image 1", xIm1 + 6, yIm1 - 8, '#f39c12', 11);
+
+        const OA2 = xIm1 - O2.x;
+        if (Math.abs(OA2) < 1) {
+            document.getElementById('simu-info').innerHTML = `L'image intermédiaire tombe sur L₂ : rapproche ou éloigne l'objet.`;
+            return;
+        }
+        const OA2p = 1 / (1 / OA2 + 1 / f2s);
+        const m2 = OA2p / OA2;
+        const h2 = m2 * h1;
+        const xIm2 = O2.x + OA2p;
+        const yIm2 = AXE_Y - h2;
+        const reel2 = OA2p > 0;
+
+        // Rayons à travers L2 vers l'image finale (image 1 = objet de L2)
+        rayon(xIm1, yIm1, O2.x, yIm1, '#ecf0f1', false, 1.4);
+        rayon(O2.x, yIm1, xIm2, yIm2, '#ecf0f1', !reel2, 1.4);
+
+        fleche(xIm2, AXE_Y, yIm2, '#e74c3c');
+        texte('image finale', xIm2 + 6, yIm2 - 8, '#e74c3c', 12);
+
+        const mTotal = m1 * m2;
+        document.getElementById('simu-info').innerHTML =
+            `O₁A = ${OA1.toFixed(0)}px, O₁A' = ${OA1p.toFixed(0)}px (γ₁=${m1.toFixed(2)}) — ` +
+            `O₂A₂ = ${OA2.toFixed(0)}px, O₂A₂' = ${OA2p.toFixed(0)}px (γ₂=${m2.toFixed(2)}) → ` +
+            `γ_total = ${mTotal.toFixed(2)}, image finale <b>${reel2 ? 'réelle' : 'virtuelle'}</b>, <b>${mTotal < 0 ? 'inversée' : 'droite'}</b>.`;
+    }
+
+    /* ===================== GESTION DU FOND D'ÉCRAN ===================== */
+    document.addEventListener('DOMContentLoaded', () => {
+        // Le fond reste celui défini en CSS (chantier1.jpg) ; rien d'autre à initialiser ici.
+    });
+
+  </script>
+
+</body>
+</html>
